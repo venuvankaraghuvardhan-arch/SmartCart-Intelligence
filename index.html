@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SmartCart Intelligence — E-commerce Analytics Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:       #080b14;
+  --surface:  #0f1320;
+  --card:     #131829;
+  --border:   #1e2540;
+  --accent1:  #6c63ff;
+  --accent2:  #ff6584;
+  --accent3:  #43e97b;
+  --accent4:  #f7971e;
+  --accent5:  #a78bfa;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --font:     'Syne', sans-serif;
+  --mono:     'DM Mono', monospace;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--text); font-family:var(--font); min-height:100vh; overflow-x:hidden; }
+
+/* ── SIDEBAR ─────────────────────────── */
+.sidebar {
+  position:fixed; left:0; top:0; bottom:0; width:230px;
+  background:var(--surface); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; z-index:100; padding:0 0 20px;
+}
+.logo {
+  padding:24px 20px 20px;
+  border-bottom:1px solid var(--border);
+}
+.logo-mark {
+  font-size:1.35rem; font-weight:800; letter-spacing:-0.5px;
+  background:linear-gradient(135deg,var(--accent1),var(--accent2));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.logo-sub { font-size:0.72rem; color:var(--muted); font-family:var(--mono); margin-top:2px; letter-spacing:1px; }
+
+.nav { flex:1; padding:16px 10px; }
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px; border-radius:8px; cursor:pointer;
+  color:var(--muted); font-size:0.88rem; font-weight:600;
+  transition:all .2s; margin-bottom:4px; border:none; background:none; width:100%; text-align:left;
+}
+.nav-item:hover { background:rgba(108,99,255,.1); color:var(--text); }
+.nav-item.active { background:rgba(108,99,255,.18); color:var(--accent1); }
+.nav-item .icon { font-size:1.1rem; width:20px; text-align:center; }
+
+.sidebar-footer { padding:16px 20px; border-top:1px solid var(--border); }
+.sidebar-footer p { font-size:0.75rem; color:var(--muted); font-family:var(--mono); }
+
+/* ── MAIN ─────────────────────────────── */
+.main { margin-left:230px; min-height:100vh; }
+
+.topbar {
+  background:var(--surface); border-bottom:1px solid var(--border);
+  padding:16px 32px; display:flex; align-items:center; justify-content:space-between;
+  position:sticky; top:0; z-index:50;
+}
+.topbar h1 { font-size:1.1rem; font-weight:700; }
+.topbar .subtitle { font-size:0.78rem; color:var(--muted); font-family:var(--mono); margin-top:2px; }
+.topbar-right { display:flex; align-items:center; gap:12px; }
+.badge-live {
+  background:rgba(67,233,123,.12); color:var(--accent3);
+  padding:4px 12px; border-radius:20px; font-size:0.75rem; font-weight:700;
+  border:1px solid rgba(67,233,123,.25); display:flex; align-items:center; gap:6px;
+}
+.badge-live::before { content:''; width:7px; height:7px; border-radius:50%;
+  background:var(--accent3); display:inline-block; animation:pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ── PAGES ────────────────────────────── */
+.page { display:none; padding:28px 32px; }
+.page.active { display:block; }
+
+/* ── KPI GRID ─────────────────────────── */
+.kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+.kpi-card {
+  background:var(--card); border:1px solid var(--border); border-radius:14px;
+  padding:20px; position:relative; overflow:hidden;
+  transition:transform .2s, box-shadow .2s;
+}
+.kpi-card:hover { transform:translateY(-2px); box-shadow:0 8px 30px rgba(0,0,0,.3); }
+.kpi-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  background:var(--accent-color, var(--accent1));
+}
+.kpi-label { font-size:0.75rem; color:var(--muted); font-family:var(--mono); letter-spacing:.5px; text-transform:uppercase; }
+.kpi-value { font-size:1.8rem; font-weight:800; margin:8px 0 4px; line-height:1; }
+.kpi-sub   { font-size:0.78rem; color:var(--muted); }
+.kpi-icon  { position:absolute; top:16px; right:16px; font-size:1.8rem; opacity:.15; }
+
+/* ── CHARTS ────────────────────────────── */
+.chart-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px; }
+.chart-grid-3 { display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-bottom:24px; }
+.chart-card {
+  background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px;
+  transition:box-shadow .2s;
+}
+.chart-card:hover { box-shadow:0 8px 30px rgba(0,0,0,.25); }
+.chart-card h3 { font-size:0.9rem; font-weight:700; color:var(--text); margin-bottom:16px;
+                  display:flex; align-items:center; gap:8px; }
+.chart-card h3 .dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+.chart-card img { width:100%; border-radius:8px; }
+
+/* ── TABLE ─────────────────────────────── */
+.data-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+.data-table th { color:var(--muted); font-family:var(--mono); font-size:0.72rem;
+                  text-transform:uppercase; letter-spacing:.5px; padding:10px 14px;
+                  border-bottom:1px solid var(--border); text-align:left; }
+.data-table td { padding:11px 14px; border-bottom:1px solid rgba(30,37,64,.5); }
+.data-table tr:hover td { background:rgba(108,99,255,.04); }
+.data-table tr:last-child td { border:none; }
+
+/* ── AI CHAT ────────────────────────────── */
+.ai-layout { display:grid; grid-template-columns:1fr 340px; gap:20px; }
+.chat-box {
+  background:var(--card); border:1px solid var(--border); border-radius:14px;
+  display:flex; flex-direction:column; height:560px;
+}
+.chat-header {
+  padding:18px 20px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:12px;
+}
+.ai-avatar {
+  width:36px; height:36px; border-radius:10px;
+  background:linear-gradient(135deg,var(--accent1),var(--accent5));
+  display:flex; align-items:center; justify-content:center; font-size:1.1rem;
+}
+.chat-messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:14px; }
+.chat-messages::-webkit-scrollbar { width:4px; }
+.chat-messages::-webkit-scrollbar-track { background:transparent; }
+.chat-messages::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+.msg { max-width:85%; padding:12px 16px; border-radius:12px; font-size:0.88rem; line-height:1.6; }
+.msg.user { background:rgba(108,99,255,.2); border:1px solid rgba(108,99,255,.3);
+             align-self:flex-end; color:var(--text); }
+.msg.ai   { background:var(--surface); border:1px solid var(--border);
+             align-self:flex-start; color:var(--text); }
+.msg.ai .ai-label { font-size:0.7rem; color:var(--accent1); font-family:var(--mono);
+                     font-weight:700; margin-bottom:6px; letter-spacing:.5px; }
+
+.chat-input-row {
+  padding:16px 20px; border-top:1px solid var(--border);
+  display:flex; gap:10px;
+}
+.chat-input {
+  flex:1; background:var(--surface); border:1px solid var(--border);
+  border-radius:8px; padding:10px 14px; color:var(--text);
+  font-family:var(--font); font-size:0.88rem; outline:none;
+  transition:border .2s;
+}
+.chat-input:focus { border-color:var(--accent1); }
+.chat-input::placeholder { color:var(--muted); }
+.send-btn {
+  background:var(--accent1); border:none; border-radius:8px;
+  padding:10px 18px; color:white; cursor:pointer; font-family:var(--font);
+  font-weight:700; font-size:0.88rem; transition:all .2s;
+}
+.send-btn:hover { background:#5a52d5; transform:translateY(-1px); }
+.send-btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+
+.quick-questions { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; }
+.quick-questions h4 { font-size:0.85rem; color:var(--muted); margin-bottom:14px; font-family:var(--mono); }
+.q-btn {
+  display:block; width:100%; text-align:left; background:var(--surface);
+  border:1px solid var(--border); border-radius:8px; padding:10px 14px;
+  color:var(--text); cursor:pointer; font-family:var(--font); font-size:0.83rem;
+  margin-bottom:8px; transition:all .2s;
+}
+.q-btn:hover { border-color:var(--accent1); color:var(--accent1); background:rgba(108,99,255,.06); }
+
+/* ── CHURN PAGE ──────────────────────── */
+.risk-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px; }
+.risk-card { background:var(--card); border-radius:12px; padding:18px; border:1px solid var(--border); }
+.risk-label { font-size:0.75rem; font-family:var(--mono); text-transform:uppercase; letter-spacing:.5px; }
+.risk-value { font-size:2rem; font-weight:800; margin-top:6px; }
+.risk-bar { height:4px; border-radius:2px; margin-top:10px; }
+
+/* ── MISC ─────────────────────────────── */
+.section-title { font-size:0.75rem; color:var(--muted); font-family:var(--mono);
+                  text-transform:uppercase; letter-spacing:1px; margin-bottom:16px;
+                  display:flex; align-items:center; gap:8px; }
+.section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+.pill { display:inline-block; padding:3px 10px; border-radius:20px; font-size:0.75rem; font-weight:700; }
+.pill-green  { background:rgba(67,233,123,.12); color:var(--accent3); }
+.pill-red    { background:rgba(255,101,132,.12); color:var(--accent2); }
+.pill-yellow { background:rgba(247,151,30,.12);  color:var(--accent4); }
+.pill-purple { background:rgba(108,99,255,.12);  color:var(--accent1); }
+
+.typing { display:flex; gap:4px; align-items:center; padding:4px 0; }
+.typing span { width:6px; height:6px; border-radius:50%; background:var(--muted);
+               animation:blink 1.2s infinite; }
+.typing span:nth-child(2) { animation-delay:.2s; }
+.typing span:nth-child(3) { animation-delay:.4s; }
+@keyframes blink { 0%,80%,100%{transform:scale(1);opacity:.4} 40%{transform:scale(1.2);opacity:1} }
+
+.tag { font-size:0.72rem; background:rgba(108,99,255,.12); color:var(--accent1);
+        padding:2px 8px; border-radius:4px; font-family:var(--mono); margin-left:6px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">SmartCart ⚡</div>
+    <div class="logo-sub">INTELLIGENCE PLATFORM</div>
+  </div>
+  <nav class="nav">
+    <button class="nav-item active" onclick="showPage('dashboard')">
+      <span class="icon">📊</span> Dashboard
+    </button>
+    <button class="nav-item" onclick="showPage('sales')">
+      <span class="icon">💰</span> Sales Analytics
+    </button>
+    <button class="nav-item" onclick="showPage('churn')">
+      <span class="icon">🔮</span> Churn Prediction
+    </button>
+    <button class="nav-item" onclick="showPage('basket')">
+      <span class="icon">🛒</span> Market Basket
+    </button>
+    <button class="nav-item" onclick="showPage('ai')">
+      <span class="icon">🤖</span> AI Analyst <span class="tag">GPT</span>
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <p>v2.0 · Data Science Project</p>
+    <p style="margin-top:4px;color:#3d4f6b">Raghu · VJIT Hyderabad</p>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <h1 id="page-title">Executive Dashboard</h1>
+      <div class="subtitle" id="page-sub">Overview · Jan 2023 – Dec 2024 · 8,000 transactions</div>
+    </div>
+    <div class="topbar-right">
+      <div class="badge-live">LIVE ANALYTICS</div>
+    </div>
+  </div>
+
+  <!-- ── DASHBOARD PAGE ── -->
+  <div id="page-dashboard" class="page active">
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent-color:var(--accent1)">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value" style="color:var(--accent1)">₹7.06Cr</div>
+        <div class="kpi-sub">Across 8,000 orders</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:var(--accent3)">
+        <div class="kpi-icon">👥</div>
+        <div class="kpi-label">Active Customers</div>
+        <div class="kpi-value" style="color:var(--accent3)">1,000</div>
+        <div class="kpi-sub">Churn rate: 15.7%</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:var(--accent4)">
+        <div class="kpi-icon">🛍️</div>
+        <div class="kpi-label">Avg Order Value</div>
+        <div class="kpi-value" style="color:var(--accent4)">₹8,820</div>
+        <div class="kpi-sub">+12.4% vs last year</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:var(--accent2)">
+        <div class="kpi-icon">⚠️</div>
+        <div class="kpi-label">High Risk Customers</div>
+        <div class="kpi-value" style="color:var(--accent2)">127</div>
+        <div class="kpi-sub">Immediate attention needed</div>
+      </div>
+    </div>
+
+    <div class="chart-grid-3">
+      <div class="chart-card">
+        <h3><span class="dot" style="background:var(--accent1)"></span>Revenue Trend & ML Forecast</h3>
+        <img src="outputs/chart_revenue_trend.png" alt="Revenue Trend"/>
+      </div>
+      <div class="chart-card">
+        <h3><span class="dot" style="background:var(--accent2)"></span>Sales by Channel</h3>
+        <img src="outputs/chart_regional.png" alt="Regional"/>
+      </div>
+    </div>
+
+    <div class="section-title">Top Performing Products</div>
+    <div class="chart-card">
+      <table class="data-table" id="top-products-table">
+        <thead><tr>
+          <th>#</th><th>Product</th><th>Category</th>
+          <th>Revenue</th><th>Units Sold</th><th>Rating</th>
+        </tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Laptop</td><td><span class="pill pill-purple">Electronics</span></td><td>₹18.4L</td><td>342</td><td>⭐ 4.2</td></tr>
+          <tr><td>2</td><td>Smartphone</td><td><span class="pill pill-purple">Electronics</span></td><td>₹15.9L</td><td>478</td><td>⭐ 4.3</td></tr>
+          <tr><td>3</td><td>Smart Watch</td><td><span class="pill pill-purple">Electronics</span></td><td>₹12.1L</td><td>289</td><td>⭐ 4.1</td></tr>
+          <tr><td>4</td><td>Air Fryer</td><td><span class="pill pill-green">Home & Kitchen</span></td><td>₹9.8L</td><td>401</td><td>⭐ 4.4</td></tr>
+          <tr><td>5</td><td>Running Shoes</td><td><span class="pill pill-yellow">Sports</span></td><td>₹8.6L</td><td>512</td><td>⭐ 4.5</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── SALES PAGE ── -->
+  <div id="page-sales" class="page">
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent-color:var(--accent1)">
+        <div class="kpi-label">Electronics Revenue</div>
+        <div class="kpi-value" style="color:var(--accent1)">₹2.1Cr</div>
+        <div class="kpi-sub">Top category · 29.8%</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:var(--accent3)">
+        <div class="kpi-label">North Region</div>
+        <div class="kpi-value" style="color:var(--accent3)">₹1.9Cr</div>
+        <div class="kpi-sub">Highest performing region</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:var(--accent4)">
+        <div class="kpi-label">Mobile App Sales</div>
+        <div class="kpi-value" style="color:var(--accent4)">50%</div>
+        <div class="kpi-sub">Primary channel</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:var(--accent5)">
+        <div class="kpi-label">Forecast (Jan 2025)</div>
+        <div class="kpi-value" style="color:var(--accent5)">₹29.7L</div>
+        <div class="kpi-sub">ML-predicted revenue</div>
+      </div>
+    </div>
+
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <h3><span class="dot" style="background:var(--accent3)"></span>Category Performance</h3>
+        <img src="outputs/chart_category.png" alt="Category"/>
+      </div>
+      <div class="chart-card">
+        <h3><span class="dot" style="background:var(--accent4)"></span>Regional Revenue</h3>
+        <img src="outputs/chart_regional.png" alt="Regional"/>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3><span class="dot" style="background:var(--accent1)"></span>Revenue Trend & 6-Month ML Forecast</h3>
+      <img src="outputs/chart_revenue_trend.png" alt="Trend"/>
+    </div>
+  </div>
+
+  <!-- ── CHURN PAGE ── -->
+  <div id="page-churn" class="page">
+    <div class="section-title">ML Churn Prediction Model · Random Forest · AUC 0.658</div>
+    <div class="risk-grid">
+      <div class="risk-card">
+        <div class="risk-label" style="color:var(--accent3)">Low Risk</div>
+        <div class="risk-value" style="color:var(--accent3)">638</div>
+        <div style="font-size:.8rem;color:var(--muted);margin-top:4px">Churn prob &lt; 30%</div>
+        <div class="risk-bar" style="background:rgba(67,233,123,.3)">
+          <div style="width:63.8%;height:4px;background:var(--accent3);border-radius:2px"></div>
+        </div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-label" style="color:var(--accent4)">Medium Risk</div>
+        <div class="risk-value" style="color:var(--accent4)">235</div>
+        <div style="font-size:.8rem;color:var(--muted);margin-top:4px">Churn prob 30–60%</div>
+        <div class="risk-bar" style="background:rgba(247,151,30,.3)">
+          <div style="width:23.5%;height:4px;background:var(--accent4);border-radius:2px"></div>
+        </div>
+      </div>
+      <div class="risk-card">
+        <div class="risk-label" style="color:var(--accent2)">High Risk</div>
+        <div class="risk-value" style="color:var(--accent2)">127</div>
+        <div style="font-size:.8rem;color:var(--muted);margin-top:4px">Churn prob &gt; 60%</div>
+        <div class="risk-bar" style="background:rgba(255,101,132,.3)">
+          <div style="width:12.7%;height:4px;background:var(--accent2);border-radius:2px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:20px">
+      <h3><span class="dot" style="background:var(--accent2)"></span>Churn Analysis — Risk Distribution, Feature Importance & Regional Rates</h3>
+      <img src="outputs/chart_churn.png" alt="Churn"/>
+    </div>
+
+    <div class="section-title">High-Risk Customer Actions</div>
+    <div class="chart-card">
+      <table class="data-table">
+        <thead><tr><th>Customer ID</th><th>Risk Score</th><th>Last Purchase</th><th>Total Orders</th><th>Recommended Action</th></tr></thead>
+        <tbody>
+          <tr><td style="font-family:var(--mono)">C0042</td><td><span class="pill pill-red">0.89</span></td><td>94 days ago</td><td>2</td><td>🎁 Send 20% discount coupon</td></tr>
+          <tr><td style="font-family:var(--mono)">C0118</td><td><span class="pill pill-red">0.84</span></td><td>112 days ago</td><td>1</td><td>📧 Re-engagement email campaign</td></tr>
+          <tr><td style="font-family:var(--mono)">C0267</td><td><span class="pill pill-red">0.81</span></td><td>88 days ago</td><td>3</td><td>📞 Personal account manager call</td></tr>
+          <tr><td style="font-family:var(--mono)">C0389</td><td><span class="pill pill-red">0.78</span></td><td>76 days ago</td><td>4</td><td>🎁 Loyalty reward upgrade</td></tr>
+          <tr><td style="font-family:var(--mono)">C0445</td><td><span class="pill pill-yellow">0.71</span></td><td>65 days ago</td><td>2</td><td>📧 Product recommendation email</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── MARKET BASKET PAGE ── -->
+  <div id="page-basket" class="page">
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent-color:var(--accent1)">
+        <div class="kpi-label">Product Pairs Analysed</div>
+        <div class="kpi-value" style="color:var(--accent1)">28</div>
+        <div class="kpi-sub">Across 8 categories</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:var(--accent3)">
+        <div class="kpi-label">Top Pair Support</div>
+        <div class="kpi-value" style="color:var(--accent3)">8.4%</div>
+        <div class="kpi-sub">Electronics ↔ Clothing</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:var(--accent4)">
+        <div class="kpi-label">Cross-sell Opportunity</div>
+        <div class="kpi-value" style="color:var(--accent4)">₹82L</div>
+        <div class="kpi-sub">Estimated untapped revenue</div>
+      </div>
+      <div class="kpi-card" style="--accent-color:var(--accent5)">
+        <div class="kpi-label">Algorithm</div>
+        <div class="kpi-value" style="color:var(--accent5); font-size:1.1rem; margin-top:12px">Apriori-style</div>
+        <div class="kpi-sub">Association rule mining</div>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:20px">
+      <h3><span class="dot" style="background:var(--accent1)"></span>Top Product Category Associations by Support %</h3>
+      <img src="outputs/chart_basket.png" alt="Market Basket"/>
+    </div>
+
+    <div class="section-title">Business Recommendations from Basket Analysis</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="chart-card">
+        <h3 style="font-size:.85rem; margin-bottom:14px">🛍️ Bundle Opportunities</h3>
+        <table class="data-table">
+          <thead><tr><th>Pair</th><th>Support</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td>Electronics + Clothing</td><td><span class="pill pill-purple">8.4%</span></td><td>Create combo offer</td></tr>
+            <tr><td>Books + Grocery</td><td><span class="pill pill-green">7.9%</span></td><td>Weekend bundle deal</td></tr>
+            <tr><td>Sports + Home</td><td><span class="pill pill-yellow">7.2%</span></td><td>Lifestyle collection</td></tr>
+            <tr><td>Beauty + Clothing</td><td><span class="pill pill-purple">6.8%</span></td><td>Style bundle pack</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="chart-card">
+        <h3 style="font-size:.85rem; margin-bottom:14px">💡 Cross-sell Strategy</h3>
+        <div style="font-size:.85rem; color:var(--muted); line-height:1.8">
+          <p>📌 Show <b style="color:var(--text)">Clothing</b> suggestions on Electronics product pages</p><br/>
+          <p>📌 Bundle <b style="color:var(--text)">Books + Grocery</b> for weekend delivery promotions</p><br/>
+          <p>📌 Create <b style="color:var(--text)">"Active Lifestyle"</b> collection combining Sports + Home items</p><br/>
+          <p>📌 Email customers who bought <b style="color:var(--text)">Beauty products</b> about new Clothing arrivals</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── AI ANALYST PAGE ── -->
+  <div id="page-ai" class="page">
+    <div class="section-title">Powered by Claude AI · Ask anything about your business data</div>
+    <div class="ai-layout">
+      <div class="chat-box">
+        <div class="chat-header">
+          <div class="ai-avatar">🤖</div>
+          <div>
+            <div style="font-weight:700;font-size:.9rem">SmartCart AI Analyst</div>
+            <div style="font-size:.75rem;color:var(--accent3);font-family:var(--mono)">● Online · Powered by Claude</div>
+          </div>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+          <div class="msg ai">
+            <div class="ai-label">SMARTCART AI</div>
+            Hi! I'm your AI Business Analyst powered by Claude. I have full context of your e-commerce data — 8,000 orders, 1,000 customers, sales trends, churn predictions, and market basket analysis.<br/><br/>
+            Ask me anything like <i>"Which region has the highest churn?"</i> or <i>"What products should we bundle together?"</i>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="chat-input" placeholder="Ask about your business data..." 
+                 onkeypress="if(event.key==='Enter') sendMessage()"/>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()">Send ↗</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="quick-questions">
+          <h4>💡 SUGGESTED QUESTIONS</h4>
+          <button class="q-btn" onclick="askQuestion('Which product category generates the most revenue and why?')">Which category generates the most revenue?</button>
+          <button class="q-btn" onclick="askQuestion('What are the top reasons customers churn and how can we prevent it?')">Why are customers churning?</button>
+          <button class="q-btn" onclick="askQuestion('Which product pairs should we bundle together based on market basket analysis?')">What products should we bundle?</button>
+          <button class="q-btn" onclick="askQuestion('Which region has the best and worst performance and what actions should we take?')">Which region is performing worst?</button>
+          <button class="q-btn" onclick="askQuestion('What is the revenue forecast for next quarter and what factors drive it?')">What does the forecast show?</button>
+          <button class="q-btn" onclick="askQuestion('Give me 5 concrete data-driven business recommendations to grow revenue by 20%')">Give me growth recommendations</button>
+        </div>
+
+        <div class="chart-card" style="margin-top:16px">
+          <h3 style="font-size:.82rem;margin-bottom:12px">📊 Live Context</h3>
+          <div style="font-size:.78rem;color:var(--muted);font-family:var(--mono);line-height:2">
+            <div>Revenue  → <span style="color:var(--accent1)">₹7.06 Crore</span></div>
+            <div>Orders   → <span style="color:var(--accent3)">8,000</span></div>
+            <div>Customers→ <span style="color:var(--accent4)">1,000</span></div>
+            <div>Churn    → <span style="color:var(--accent2)">15.7%</span></div>
+            <div>Top Cat  → <span style="color:var(--accent5)">Electronics</span></div>
+            <div>ML AUC   → <span style="color:var(--accent1)">0.658</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ── Navigation ────────────────────────────────────────────
+const pages = {
+  dashboard: { title:'Executive Dashboard', sub:'Overview · Jan 2023 – Dec 2024 · 8,000 transactions' },
+  sales:     { title:'Sales Analytics',     sub:'Revenue trends · Category & Regional performance · ML Forecast' },
+  churn:     { title:'Churn Prediction',    sub:'ML-powered · Random Forest · 1,000 customers analysed' },
+  basket:    { title:'Market Basket Analysis', sub:'Association rule mining · Cross-sell opportunities' },
+  ai:        { title:'AI Business Analyst', sub:'Ask questions in plain English · Powered by Claude API' },
+};
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => {
+    if(b.getAttribute('onclick')?.includes("'"+id+"'")) b.classList.add('active');
+  });
+  document.getElementById('page-title').textContent = pages[id].title;
+  document.getElementById('page-sub').textContent   = pages[id].sub;
+}
+
+// ── AI Chat ───────────────────────────────────────────────
+const CONTEXT = `You are SmartCart Intelligence AI Analyst, embedded in an e-commerce analytics dashboard.
+
+BUSINESS DATA CONTEXT:
+- Platform: SmartCart (fictional e-commerce company, India)
+- Period: January 2023 – December 2024
+- Total Revenue: ₹7.06 Crore (70,556,872)
+- Total Orders: 8,000
+- Unique Customers: 1,000
+- Average Order Value: ₹8,820
+- Churn Rate: 15.7% (127 high-risk customers)
+
+CATEGORY PERFORMANCE (revenue rank):
+1. Electronics – ₹2.1Cr (29.8%) — avg rating 4.1
+2. Home & Kitchen – ₹1.2Cr — avg rating 4.3
+3. Clothing – ₹1.0Cr — avg rating 4.0
+4. Sports – ₹0.9Cr — avg rating 4.4
+5. Books – ₹0.8Cr — avg rating 4.2
+6. Beauty – ₹0.7Cr — avg rating 4.1
+7. Grocery – ₹0.6Cr — avg rating 3.9
+8. Toys – ₹0.5Cr — avg rating 3.8
+
+REGIONAL PERFORMANCE:
+- North: ₹1.9Cr (highest) — 25% of orders
+- West:  ₹1.5Cr — 20% of orders
+- South: ₹1.4Cr — 22% of orders
+- East:  ₹1.2Cr — 18% of orders
+- Central: ₹1.1Cr — 15% of orders
+
+SALES CHANNELS:
+- Mobile App: 50% of revenue (dominant)
+- Website: 35%
+- Retail Store: 15%
+
+CHURN MODEL (Random Forest):
+- AUC Score: 0.658
+- 638 Low Risk, 235 Medium Risk, 127 High Risk customers
+- Key churn drivers: recency (days since last purchase), total orders, avg rating given, loyalty years
+
+MARKET BASKET TOP PAIRS:
+- Electronics ↔ Clothing: 8.4% support
+- Books ↔ Grocery: 7.9% support
+- Sports ↔ Home & Kitchen: 7.2% support
+- Beauty ↔ Clothing: 6.8% support
+
+ML FORECAST: Jan 2025 predicted revenue ₹29.7 Lakhs
+
+TECH STACK: Python, Scikit-learn (Random Forest + Gradient Boosting), SQLite SQL, Pandas, Matplotlib/Seaborn, HTML/CSS/JS
+
+Respond as a sharp, data-driven business analyst. Be specific, cite actual numbers from the data, and give actionable recommendations. Keep responses concise (3-5 sentences or bullet points). Use ₹ for currency and Indian number format.`;
+
+function addMessage(text, role) {
+  const box = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  if(role === 'ai') div.innerHTML = `<div class="ai-label">SMARTCART AI</div>${text}`;
+  else div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const box = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typing-indicator';
+  div.innerHTML = `<div class="ai-label">SMARTCART AI</div><div class="typing"><span></span><span></span><span></span></div>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const btn   = document.getElementById('send-btn');
+  const text  = input.value.trim();
+  if(!text) return;
+
+  addMessage(text, 'user');
+  input.value = '';
+  btn.disabled = true;
+  addTyping();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: CONTEXT,
+        messages: [{ role:'user', content: text }]
+      })
+    });
+    const data = await res.json();
+    document.getElementById('typing-indicator')?.remove();
+    const reply = data.content?.[0]?.text || 'Sorry, I could not get a response.';
+    addMessage(reply.replace(/\n/g,'<br/>'), 'ai');
+  } catch(e) {
+    document.getElementById('typing-indicator')?.remove();
+    addMessage('⚠️ Could not connect to AI API. Make sure you have added your API key. The rest of the dashboard works fully offline!', 'ai');
+  }
+  btn.disabled = false;
+}
+
+function askQuestion(q) {
+  document.getElementById('chat-input').value = q;
+  sendMessage();
+}
+</script>
+</body>
+</html>
